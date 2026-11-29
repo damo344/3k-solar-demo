@@ -373,7 +373,15 @@ IMG.shade = lvl => photo({none:'shadeNone',part:'shadePart',heavy:'shadeHeavy'}[
 IMG.days = n => photo('days', n===1?'1 ден':n+' дни');
 IMG.when = t => photo('when', t);
 // Посоката е схема, защото на снимка не се вижда накъде гледа покривът
-IMG.compass = (dir)=>`<svg viewBox="0 0 240 120"><circle cx="120" cy="60" r="46" fill="#fff" stroke="${D}" stroke-width="2"/><text x="114" y="26" font-size="12" font-weight="700">С</text><text x="114" y="102" font-size="12" font-weight="700">Ю</text><text x="160" y="64" font-size="12" font-weight="700">И</text><text x="72" y="64" font-size="12" font-weight="700">З</text>${dir==='EW'?`<path d="M120,60 L158,60" stroke="${G}" stroke-width="5"/><path d="M120,60 L82,60" stroke="${G}" stroke-width="5"/>`:dir==='SESW'?`<path d="M120,60 L148,88" stroke="${G}" stroke-width="5"/><path d="M120,60 L92,88" stroke="${G}" stroke-width="5"/>`:`<path d="M120,60 L120,${dir==='S'?98:22}" stroke="${dir==='N'?'#d9534f':G}" stroke-width="5"/>`}<circle cx="120" cy="60" r="5" fill="${D}"/></svg>`;
+IMG.compass = (dir)=>{
+  const cx=120, cy=62, R=40, col = dir==='N' ? '#d9534f' : G;
+  const ang = {S:[180], SESW:[135,225], EW:[90,270], N:[0]}[dir];   // 0° = север, по часовника
+  const pt=(deg,r)=>[cx+r*Math.sin(deg*Math.PI/180), cy-r*Math.cos(deg*Math.PI/180)];
+  const arrow=deg=>{const [x1,y1]=pt(deg,6),[x2,y2]=pt(deg,R-6);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5" stroke-linecap="round" marker-end="url(#ah-${dir})"/>`;};
+  const ticks=[0,45,90,135,180,225,270,315].map(d=>{const [a1,b1]=pt(d,R-(d%90?4:7)),[a2,b2]=pt(d,R);return `<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="#9aa3aa" stroke-width="${d%90?1:2}"/>`;}).join('');
+  const lab=(t,deg)=>{const [x,y]=pt(deg,R+11);return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="${t==='С'?'#d9534f':D}">${t}</text>`;};
+  return `<svg viewBox="0 0 240 125"><defs><marker id="ah-${dir}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${col}"/></marker></defs><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff" stroke="${D}" stroke-width="2"/>${ticks}${lab('С',0)}${lab('И',90)}${lab('Ю',180)}${lab('З',270)}${ang.map(arrow).join('')}<circle cx="${cx}" cy="${cy}" r="4.5" fill="${D}"/></svg>`;
+};
 const DEV_ICONS = new Proxy({}, {get:(_,k)=>`<img class="devimg" src="${phUrl(k,120)}" alt="" onerror="this.style.visibility='hidden'">`});
 function credits(){
   return Object.keys(PH).filter((k,i,a)=>a.findIndex(x=>PH[x][0]===PH[k][0])===i).map(k=>`<a href="${phPage(k)}" target="_blank" rel="noopener">${esc(PH[k][0].replace(/\.(jpe?g|png)$/i,'').slice(0,60))}</a> (${esc(PH[k][2])}, ${PH[k][1]})`).join(' · ');
